@@ -17,7 +17,7 @@ async function tryServers(servers, endpoint, queryParam) {
 
   for (const server of shuffled) {
     try {
-      const url = `${server.baseUrl}${endpoint}${encodeURIComponent(queryParam)}`
+      const url = `${server.baseUrl}${endpoint}${encodeURIComponent(queryParam)}&key=${encodeURIComponent(global.PublicKey)}`
       const res = await fetch(url)
 
       if (!res.ok) throw new Error(`Error HTTP ${res.status}`)

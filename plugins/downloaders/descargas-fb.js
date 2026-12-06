@@ -18,23 +18,36 @@ export default {
     }
 
     try {
+      const servers = [
+        { name: 'Servidor Masha', baseUrl: global.masha },
+        { name: 'Servidor Alya', baseUrl: global.alya },
+        { name: 'Servidor Masachika', baseUrl: global.masachika }
+      ].sort(() => Math.random() - 0.5)
 
-      const res = await fetch(`https://eliasar-yt-api.vercel.app/api/facebookdl?link=${encodeURIComponent(url)}`)
-      if (!res.ok) throw new Error('Error al contactar con la API')
+      let lastError = null
 
-      const json = await res.json()
+      for (const server of servers) {
+        try {
+          const endpoint = `${server.baseUrl}/Facebook_videodl?url=${encodeURIComponent(url)}&key=${encodeURIComponent(global.PublicKey)}`
+          const res = await fetch(endpoint)
+          if (!res.ok) throw new Error(`Respuesta inválida (${res.status})`)
 
-      if (!json.status || !json.data || !json.data.length) {
-        throw new Error('No se pudo obtener el video.')
+          const json = await res.json()
+          if (!json?.download_url) throw new Error('La API no devolvió un enlace de descarga.')
+
+          await sock.sendMessage(remoteJid, {
+            video: { url: json.download_url },
+            mimetype: 'video/mp4',
+            caption: `✅ *Aquí tienes tu video de Facebook*\n📡 Procesado por: *${server.name}*`
+          }, { quoted: msg })
+          return
+        } catch (error) {
+          lastError = error
+          console.error(`❌ ${server.name} falló:`, error.message || error)
+        }
       }
 
-      const video = json.data[0].url
-
-      await sock.sendMessage(remoteJid, {
-        video: { url: video },
-        mimetype: 'video/mp4',
-        caption: '✅ *Aquí tienes tu video de Facebook*'
-      }, { quoted: msg })
+      throw new Error(lastError?.message || 'No se pudo obtener el video desde ningún servidor.')
 
     } catch (e) {
       await sock.sendMessage(remoteJid, {

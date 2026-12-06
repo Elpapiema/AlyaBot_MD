@@ -19,7 +19,8 @@ function buildCanvasUrl({ profile, text, group }) {
     group,
     font: '4.ttf',
     font2: '3.ttf',
-    glitch: 'off'
+    glitch: 'off',
+    key: global.PublicKey
   })
   return `${server.baseUrl}/canvas?${params.toString()}`
 }

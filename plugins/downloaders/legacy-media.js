@@ -16,7 +16,7 @@ async function tryServers(servers, endpoint, query, onTry) {
   for (const server of shuffled) {
     try {
       await onTry?.(server)
-      const response = await fetch(`${server.baseUrl}${endpoint}${encodeURIComponent(query)}`)
+      const response = await fetch(`${server.baseUrl}${endpoint}${encodeURIComponent(query)}&key=${encodeURIComponent(global.PublicKey)}`)
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const json = await response.json()
       if (!json?.file_url) throw new Error('No se recibió URL de descarga')

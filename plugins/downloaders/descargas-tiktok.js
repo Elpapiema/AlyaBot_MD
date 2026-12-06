@@ -29,7 +29,7 @@ export default {
     let lastError = ''
 
     for (const server of shuffledServers) {
-      const endpoint = `${server.url}/Tiktok_videodl?url=${encodeURIComponent(url)}`
+      const endpoint = `${server.url}/Tiktok_videodl?url=${encodeURIComponent(url)}&key=${encodeURIComponent(global.PublicKey)}`
 
       try {
 

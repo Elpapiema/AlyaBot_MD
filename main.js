@@ -9,10 +9,10 @@ import path from 'node:path'
 import { registerHandler } from './handler.js'
 import { startSavedSubBots } from './lib/subs.js'
 import { startMaintenance } from './lib/maintenance.js'
+import { usePersistentAuthState } from './lib/auth-state.js'
 import chalk from 'chalk'
 
 const makeWASocket = baileys.default ?? baileys.makeWASocket
-const useMultiFileAuthState = baileys.useMultiFileAuthState
 const fetchLatestBaileysVersion = baileys.fetchLatestBaileysVersion
 const DisconnectReason = baileys.DisconnectReason
 const makeInMemoryStore = baileys.makeInMemoryStore
@@ -28,7 +28,6 @@ let reconnectScheduled = false
 let savedSubsBootstrapped = false
 let savedSubsBootstrapTimer = null
 const msgRetryCounterCache = new NodeCache()
-const MethodMobile = process.env.MOBILE === 'true'
 const FALLBACK_SUBS_BOOT_DELAY_MS = 60_000
 
 function normalizePhoneNumber(rawNumber = '') {
@@ -123,7 +122,8 @@ export async function startBot(options = {}) {
 
   const mainCredsPath = path.resolve('./AlyaBot-Session/creds.json')
   const mainSessionExists = fs.existsSync(mainCredsPath)
-  const { state, saveCreds } = await useMultiFileAuthState('./AlyaBot-Session')
+  const authState = await usePersistentAuthState('./AlyaBot-Session', logger)
+  const { state, saveCreds } = authState
   const { version } = await fetchLatestBaileysVersion()
 
   const selectedMode = options.mode === 'code' || options.mode === 'qr' ? options.mode : null
@@ -133,7 +133,6 @@ export async function startBot(options = {}) {
   const connectionOptions = {
     version,
     logger: pino({ level: 'silent' }),
-    mobile: MethodMobile,
     browser: ['Ubuntu', 'Edge', '24.04.3'],
     auth: {
       creds: state.creds,
@@ -186,6 +185,21 @@ export async function startBot(options = {}) {
     if (connection === 'open') {
 
       const botJid = sock.user?.id?.split(':')[0] || 'desconocido'
+      if (!Array.isArray(global.owner)) global.owner = []
+      global.owners = global.owner
+      for (const value of [botJid, sock.user?.lid, sock.user?.phone]) {
+        const raw = String(value || '').trim().toLowerCase()
+        if (!raw) continue
+        const [localPart, domain] = raw.split('@')
+        const baseNumber = (localPart || raw).split(':')[0]
+        const aliases = [
+          domain ? `${baseNumber}@${domain}` : baseNumber,
+          baseNumber.replace(/[^0-9]/g, '')
+        ].filter(Boolean)
+        for (const alias of aliases) {
+          if (!global.owner.includes(alias)) global.owner.push(alias)
+        }
+      }
       console.log(`${chalk.greenBright('[CONN] Conexión establecida con el bot:')} ${botJid}`)
 
       startSavedSubsOnce(sock, 'sesion principal conectada')
@@ -199,6 +213,8 @@ export async function startBot(options = {}) {
       const pairingInProgress = usePairingCode && !state.creds.registered
       const loggedOut = statusCode === DisconnectReason.loggedOut
       const shouldReconnect = !loggedOut || (pairingInProgress && statusCode === 401)
+
+      authState.close()
 
       console.log(`${chalk.redBright('[CONN] Conexion cerrada. Codigo:')} ${statusCode ?? 'unknown'}`)
       scheduleSavedSubsFallback(sock, `sesion principal cerrada (${statusCode ?? 'unknown'})`)

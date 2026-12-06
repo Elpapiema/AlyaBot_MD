@@ -41,7 +41,7 @@ export default {
 
       try {
 
-        const apiUrl = `${currentServer.baseUrl}/Tiktok_slidesdl?url=${encodeURIComponent(url)}`
+        const apiUrl = `${currentServer.baseUrl}/Tiktok_slidesdl?url=${encodeURIComponent(url)}&key=${encodeURIComponent(global.PublicKey)}`
         const res = await fetch(apiUrl)
 
         if (!res.ok) throw new Error(`HTTP error ${res.status}`)

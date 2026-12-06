@@ -113,8 +113,16 @@ function ownerEntryVariants(value = '') {
   if (!raw) return []
 
   const idPart = raw.split('@')[0]
+  const deviceFreeId = idPart.split(':')[0]
   const digits = raw.replace(/[^0-9]/g, '')
-  return Array.from(new Set([raw, idPart, digits].filter(Boolean)))
+  const deviceFreeDigits = deviceFreeId.replace(/[^0-9]/g, '')
+  return Array.from(new Set([
+    raw,
+    idPart,
+    deviceFreeId,
+    digits,
+    deviceFreeDigits
+  ].filter(Boolean)))
 }
 
 function flattenOwnerValues(input) {
@@ -135,9 +143,7 @@ function flattenOwnerValues(input) {
 }
 
 function getOwnerSet() {
-  const globalOwners = flattenOwnerValues(global.owner)
-  const envOwners = (process.env.BOT_OWNER || '').split(',').map((v) => v.trim()).filter(Boolean)
-  const all = [...globalOwners, ...envOwners]
+  const all = flattenOwnerValues(global.owner)
 
   const set = new Set()
   for (const owner of all) {
@@ -148,18 +154,17 @@ function getOwnerSet() {
   return set
 }
 
-function isOwnerIdentity(sender, sock) {
+function isOwnerIdentity(sender, msg) {
   const ownerSet = getOwnerSet()
-  const senderVariants = ownerEntryVariants(sender)
-  const botVariants = ownerEntryVariants(sock.user?.id || '')
-
-  for (const variant of [...senderVariants, ...botVariants]) {
+  const senderAliases = [
+    sender,
+    msg?.key?.remoteJidAlt,
+    msg?.key?.participantAlt,
+    msg?.participantAlt
+  ].flatMap((value) => ownerEntryVariants(value))
+  for (const variant of senderAliases) {
     if (ownerSet.has(variant)) return true
   }
-
-  const senderRaw = String(sender || '').toLowerCase()
-  const botRaw = String(sock.user?.id || '').toLowerCase()
-  if (senderRaw && botRaw && senderRaw === botRaw) return true
 
   return false
 }
@@ -611,7 +616,7 @@ export function registerHandler(sock, options = {}) {
 
         if (msg.key.fromMe && !allowBotCommands) continue
 
-        const isOwner = isOwnerIdentity(sender, sock)
+  const isOwner = isOwnerIdentity(sender, msg)
         let executed = false
 
         const executePlugin = async (plugin, usedPrefixValue, noPrefixValue, commandNameValue, argsValue) => {

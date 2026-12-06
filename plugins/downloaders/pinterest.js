@@ -29,7 +29,7 @@ export default {
     let lastError = ''
 
     for (const server of shuffledServers) {
-      const endpoint = `${server.url}/pinterest?search=${encodeURIComponent(search)}`
+      const endpoint = `${server.url}/pinterest?search=${encodeURIComponent(search)}&key=${encodeURIComponent(global.PublicKey)}`
 
       try {
 

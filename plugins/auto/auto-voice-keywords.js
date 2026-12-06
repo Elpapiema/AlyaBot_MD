@@ -15,6 +15,14 @@ const VOICE_KEYWORD_TRIGGERS = [
     ],
     mimetype: 'audio/ogg; codecs=opus',
     cooldownMs: 15_000
+  },
+  {
+    keywords: ['Me quiero rendir'],
+    audioUrls: [
+      'https://cdn.alycore.xyz/resources/audio/alya5.ogg'
+    ],
+    mimetype: 'audio/ogg; codecs=opus',
+    cooldownMs: 90000
   }
 
   // Agrega más opciones aquí:

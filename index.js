@@ -3,7 +3,6 @@ import chalk from 'chalk'
 import { createInterface } from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
 import fs from 'node:fs'
-import path from 'node:path'
 import './config.js'
 import { startBot } from './main.js'
 
@@ -51,9 +50,14 @@ async function resolveStartMode() {
   const npmArgMode = getModeFromNpmArgv()
   if (npmArgMode) return npmArgMode
 
-  const credsPath = path.resolve('./AlyaBot-Session/creds.json')
-  if (fs.existsSync(credsPath)) {
-    console.log(chalk.cyanBright('[BOOT] creds.json detectado, se omite seleccion de metodo.'))
+  const sessionDir = './AlyaBot-Session'
+  const hasAuthState = [
+    `${sessionDir}/auth.sqlite`,
+    `${sessionDir}/creds.json`
+  ].some((file) => fs.existsSync(file))
+
+  if (hasAuthState) {
+    console.log(chalk.cyanBright('[BOOT] Estado de autenticacion detectado, se omite seleccion de metodo.'))
     return 'qr'
   }
 

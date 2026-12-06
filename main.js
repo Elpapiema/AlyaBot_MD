@@ -120,8 +120,9 @@ export async function startBot(options = {}) {
     tmpDir: '/tmp'
   })
 
-  const mainCredsPath = path.resolve('./AlyaBot-Session/creds.json')
-  const mainSessionExists = fs.existsSync(mainCredsPath)
+  const mainSessionPath = path.resolve('./AlyaBot-Session')
+  const mainSessionExists = fs.existsSync(path.join(mainSessionPath, 'auth.sqlite')) ||
+    fs.existsSync(path.join(mainSessionPath, 'creds.json'))
   const authState = await usePersistentAuthState('./AlyaBot-Session', logger)
   const { state, saveCreds } = authState
   const { version } = await fetchLatestBaileysVersion()
@@ -157,7 +158,7 @@ export async function startBot(options = {}) {
 
   registerHandler(sock)
   if (!mainSessionExists) {
-    scheduleSavedSubsFallback(sock, 'no existe AlyaBot-Session/creds.json')
+    scheduleSavedSubsFallback(sock, 'no existe auth.sqlite ni creds.json en AlyaBot-Session')
   }
 
   sock.ev.on('creds.update', saveCreds)
